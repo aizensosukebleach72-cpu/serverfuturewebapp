@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    image: serverfuturewebapp-backend:latest
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    volumes:
+      - ./workspace:/app/workspace
+      - ./uploads:/app/uploads
+    environment:
+      - NODE_ENV=production
+      - JWT_SECRET=${JWT_SECRET}
+      - WORKSPACE_ROOT=/app/workspace/users
+      - UPLOADS_DIR=/app/uploads
+      - TURN_SERVERS=${TURN_SERVERS}
+      - FIRST_ADMIN_EMAIL=${FIRST_ADMIN_EMAIL}
+      - FIRST_ADMIN_PASSWORD=${FIRST_ADMIN_PASSWORD}
+
+  frontend:
+    build: ./frontend
+    image: serverfuturewebapp-frontend:latest
+    restart: unless-stopped
+    ports:
+      - '5173:5173'
+    environment:
+      - VITE_API_BASE=http://localhost:3000
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      - ACME_AGREE=true
+      - DUCKDNS_DOMAIN=${DUCKDNS_DOMAIN}
+
+  duckdns:
+    image: oznu/docker-duckdns:latest
+    restart: unless-stopped
+    environment:
+      - SUBDOMAINS=${DUCKDNS_SUBDOMAINS}
+      - TOKEN=${DUCKDNS_TOKEN}
+      - TZ=UTC
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+
+volumes:
+  caddy_data:
+  caddy_config:
